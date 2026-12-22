@@ -6,6 +6,10 @@ export interface FeedItem {
   sourceCategory: string;
   sourceTags: string[];
   snippet: string;
+  companionLink?: {
+    label: string;
+    url: string;
+  };
 }
 
 export interface FeedSource {
@@ -65,6 +69,18 @@ export function cleanText(raw: string): string {
   return text;
 }
 
+// Derives a companion link (e.g. explain xkcd) from an item's URL when a known pattern matches
+function getCompanionLink(link: string): { label: string; url: string } | undefined {
+  const xkcdMatch = link.match(/^https?:\/\/(?:www\.)?xkcd\.com\/(\d+)\/?$/i);
+  if (xkcdMatch) {
+    return {
+      label: 'EXPLAIN_XKCD',
+      url: `https://www.explainxkcd.com/wiki/index.php/${xkcdMatch[1]}`,
+    };
+  }
+  return undefined;
+}
+
 // Parses an XML string into FeedItem array (supports RSS 2.0 and Atom 1.0)
 export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedItem[] {
   const items: FeedItem[] = [];
@@ -98,6 +114,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
       const snippet = summaryMatch ? cleanText(summaryMatch[1]).slice(0, 200) : '';
 
       if (link) {
+        const companionLink = getCompanionLink(link);
         items.push({
           title,
           link,
@@ -106,6 +123,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
           sourceCategory,
           sourceTags,
           snippet,
+          ...(companionLink ? { companionLink } : {}),
         });
       }
     }
@@ -128,6 +146,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
     const snippet = descMatch ? cleanText(descMatch[1]).slice(0, 200) : '';
 
     if (link) {
+      const companionLink = getCompanionLink(link);
       items.push({
         title,
         link,
@@ -136,6 +155,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
         sourceCategory,
         sourceTags,
         snippet,
+        ...(companionLink ? { companionLink } : {}),
       });
     }
   }

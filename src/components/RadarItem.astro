@@ -45,6 +45,17 @@ const tagAttribute = tags.join(',');
       >
         [COPY_CURATE_COMMAND]
       </button>
+      {item.companionLink && (
+        <a
+          href={item.companionLink.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="radar-ext-link"
+          title={`Open ${item.companionLink.label.toLowerCase().replace(/_/g, ' ')} for "${item.title}"`}
+        >
+          [{item.companionLink.label} &rarr;]
+        </a>
+      )}
       <a href={item.link} target="_blank" rel="noopener noreferrer" class="radar-ext-link">
         [VISIT_ARTICLE &rarr;]
       </a>
@@ -134,7 +145,9 @@ const tagAttribute = tags.join(',');
   .radar-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 6px;
   }
 
   .radar-curate-btn {
@@ -157,10 +170,25 @@ const tagAttribute = tags.join(',');
     color: var(--text-muted);
     text-decoration: none;
     font-size: 11px;
+    white-space: nowrap;
   }
   .radar-ext-link:hover {
     color: var(--primary);
     text-decoration: underline;
+  }
+  .radar-ext-link:focus-visible,
+  .radar-curate-btn:focus-visible {
+    outline: 1px solid var(--primary);
+    outline-offset: 2px;
+    color: var(--primary);
+  }
+
+  @media (max-width: 640px) {
+    .radar-curate-btn {
+      min-width: 0;
+      padding-left: 0;
+      text-align: left;
+    }
   }
 </style>
 

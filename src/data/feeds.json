@@ -81,5 +81,15 @@
       "ai"
     ],
     "description": "Practical posts focusing on coding agents, MCP servers, developer tooling, CLI utilities"
+  },
+  {
+    "name": "xkcd",
+    "url": "https://xkcd.com/atom.xml",
+    "site": "https://xkcd.com",
+    "tags": [
+      "comics",
+      "culture",
+      "math"
+    ]
   }
 ]

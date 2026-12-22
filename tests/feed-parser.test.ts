@@ -68,6 +68,31 @@ describe('Feed Parser', () => {
     expect(items[0].link).toBe('https://atom.example.com/entry-1');
     expect(items[0].sourceName).toBe('Atom Blog');
     expect(items[0].snippet).toBe('Atom summary snippet.');
+    expect(items[0].companionLink).toBeUndefined();
+  });
+
+  it('derives an explain xkcd companion link for xkcd entries', () => {
+    const mockXkcdAtom = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>xkcd.com</title>
+        <entry>
+          <title>Monthly</title>
+          <link href="https://xkcd.com/3339/" rel="alternate" />
+          <updated>2026-12-18T00:00:00Z</updated>
+          <summary type="html">&lt;img src="https://imgs.xkcd.com/comics/monthly.png" title="Hover text" alt="Hover text" /&gt;</summary>
+        </entry>
+      </feed>
+    `;
+
+    const source = { name: 'xkcd', url: 'https://xkcd.com/atom.xml', tags: ['comics'] };
+    const items = parseXmlFeed(mockXkcdAtom, source, 5);
+
+    expect(items.length).toBe(1);
+    expect(items[0].companionLink).toEqual({
+      label: 'EXPLAIN_XKCD',
+      url: 'https://www.explainxkcd.com/wiki/index.php/3339',
+    });
   });
 
   it('handles empty or malformed XML gracefully', () => {
