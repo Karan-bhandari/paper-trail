@@ -90,6 +90,11 @@
       "comics",
       "culture",
       "math"
-    ]
+    ],
+    "companionLink": {
+      "label": "EXPLAIN_XKCD",
+      "pattern": "^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$",
+      "template": "https://www.explainxkcd.com/wiki/index.php/$1"
+    }
   }
 ]
