@@ -15,6 +15,13 @@ describe('Data Integrity', () => {
       expect(feed.url).toMatch(/^https?:\/\//);
       expect(Array.isArray(feed.tags)).toBe(true);
       expect(feed.tags.length).toBeGreaterThan(0);
+      if ('companionLink' in feed && feed.companionLink) {
+        expect(feed.companionLink.label).toBeTruthy();
+        expect(feed.companionLink.template).toMatch(/^https?:\/\//);
+        if (feed.companionLink.pattern) {
+          expect(() => new RegExp(feed.companionLink.pattern, 'i')).not.toThrow();
+        }
+      }
     }
   });
 

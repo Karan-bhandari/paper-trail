@@ -39,3 +39,27 @@ body:
       placeholder: "Independent watch reviews and guides..."
     validations:
       required: false
+  - type: input
+    id: companion_label
+    attributes:
+      label: Secondary Link Label
+      description: "Optional. Button label for a companion link on each Radar card (e.g. EXPLAIN_XKCD, ARCHIVE)."
+      placeholder: "EXPLAIN_XKCD"
+    validations:
+      required: false
+  - type: input
+    id: companion_pattern
+    attributes:
+      label: Secondary Link Match Pattern
+      description: "Optional regex matched against each item URL to extract capture groups ($1, $2...). Leave blank to use {url} directly."
+      placeholder: "^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$"
+    validations:
+      required: false
+  - type: input
+    id: companion_template
+    attributes:
+      label: Secondary Link URL Template
+      description: "Optional URL template using regex capture groups ($1) or {url} (e.g. https://www.explainxkcd.com/wiki/index.php/$1)."
+      placeholder: "https://www.explainxkcd.com/wiki/index.php/$1"
+    validations:
+      required: false
