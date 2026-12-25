@@ -40,40 +40,55 @@ export function resolveSourceTags(source: FeedSource): { tags: string[]; categor
   return { tags, category };
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&lt;': '<',
+  '&gt;': '>',
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+  '&#x27;': "'",
+  '&nbsp;': ' ',
+  '&#8217;': "'",
+  '&#8216;': "'",
+  '&#8220;': '"',
+  '&#8221;': '"',
+  '&#8211;': '-',
+  '&#8212;': '-',
+};
+
+const ENTITY_RE =
+  /&(?:lt|gt|amp|quot|#39|apos|#x27|nbsp|#8217|#8216|#8220|#8221|#8211|#8212);/g;
+
+// Single-pass HTML entity decoder (avoids double-unescaping)
+export function decodeHtmlEntities(input: string): string {
+  return input.replace(ENTITY_RE, (entity) => HTML_ENTITIES[entity] ?? entity);
+}
+
 // Helper to strip HTML tags and decode common XML/HTML entities
-export function cleanText(raw: string): string {
+export function cleanText(raw?: string): string {
   if (!raw) return '';
-  let text = raw
-    .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
+  let text = raw.replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1');
 
-  // 1. Decode entities first so escaped markup (like &lt;p&gt; or &lt;a href="..."&gt;) becomes real HTML
-  text = text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#8217;|&#8216;/g, "'")
-    .replace(/&#8220;|&#8221;/g, '"')
-    .replace(/&#8211;|&#8212;/g, '-');
+  // 1. Decode entities once so escaped markup (like &lt;p&gt; or &lt;a href="..."&gt;) becomes real HTML
+  text = decodeHtmlEntities(text);
 
-  // 2. Strip all HTML tags
-  text = text.replace(/<[^>]+>/g, '');
+  // 2. Iteratively strip <script> and <style> blocks until stable
+  let previous: string;
+  do {
+    previous = text;
+    text = text
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, '');
+  } while (text !== previous);
 
-  // 3. Decode any leftover entities and clean whitespace
-  text = text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+  // 3. Iteratively strip remaining HTML tags until stable
+  do {
+    previous = text;
+    text = text.replace(/<[^>]+>/g, '');
+  } while (text !== previous);
 
-  return text;
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 // Derives a secondary/companion link from an item's URL using the source's companionLink rule
