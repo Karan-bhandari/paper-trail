@@ -1,9 +1,10 @@
 # Paper Trail
 
-[![Astro](https://img.shields.io/badge/Astro_7-000000?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
-[![TypeScript](https://img.shields.io/badge/TypeScript_5.9-000000?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Vitest](https://img.shields.io/badge/Vitest-000000?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev)
-[![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-000000?style=flat-square&logo=githubpages&logoColor=white)](https://pages.github.com)
+[![Astro](https://img.shields.io/badge/Astro_7.5-000000?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
+[![TypeScript](https://img.shields.io/badge/TypeScript_6.0-000000?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vitest](https://img.shields.io/badge/Vitest_5-000000?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev)
+[![Node.js](https://img.shields.io/badge/Node.js_24+-000000?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-000000?style=flat-square&logo=cloudflareworkers&logoColor=white)](https://workers.cloudflare.com)
 [![RSS 2.0](https://img.shields.io/badge/RSS_2.0-000000?style=flat-square&logo=rss&logoColor=white)](https://rss.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-000000?style=flat-square)](LICENSE)
 
@@ -97,6 +98,6 @@ Feeds are polled at build time to generate `/radar`.
 
 ## Deployment
 
-Pushes to `main` trigger `.github/workflows/deploy.yml` to build and deploy to GitHub Pages via GitHub Actions. A scheduled cron every 2 hours rebuilds the site to keep `/radar` updated, while `/launches` telemetry refreshes every 6 hours.
+Pushes to `main` trigger `.github/workflows/deploy.yml` to build and deploy to Cloudflare Workers via GitHub Actions. A scheduled cron every 2 hours rebuilds the site to keep `/radar` updated, while `/launches` telemetry refreshes every 6 hours.
 
 

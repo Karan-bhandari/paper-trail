@@ -12,18 +12,21 @@
     "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "add": "node scripts/add-link.mjs",
-    "add:feed": "node scripts/add-feed.mjs",
-    "update:launches": "node scripts/fetch-launches.mjs"
+    "add": "node scripts/add-link.ts",
+    "add:feed": "node scripts/add-feed.ts",
+    "update:launches": "node scripts/fetch-launches.ts"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@astrojs/rss": "^4.0.19",
-    "astro": "^7.3.3"
+    "@astrojs/check": "0.9.10",
+    "@astrojs/rss": "^4.0.20",
+    "astro": "^7.5.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.1",
-    "typescript": "^5.9.3",
-    "vitest": "^5.0.1"
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
   }
 }

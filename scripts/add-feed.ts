@@ -3,12 +3,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CompanionLinkRule, FeedSource } from '../src/lib/feed-parser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FEEDS_FILE = path.resolve(__dirname, '../src/data/feeds.json');
 
+export interface ParsedFeedIssue {
+  url: string;
+  name: string;
+  tags: string[];
+  category: string;
+  description: string;
+  companionLink?: CompanionLinkRule;
+}
+
+export interface ExtractedFeedMetadata {
+  name: string;
+  site: string;
+  description: string;
+}
+
+export interface FeedEntry extends FeedSource {
+  name: string;
+  url: string;
+  site: string;
+  tags: string[];
+  description?: string;
+}
+
 // Helper to decode basic XML entities & strip tags
-export function cleanText(raw) {
+export function cleanText(raw?: string): string {
   if (!raw) return '';
   let text = raw
     .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
@@ -41,7 +65,7 @@ export function cleanText(raw) {
 }
 
 // Slugify string for branch and identifier
-export function slugify(text) {
+export function slugify(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\w\s-]/g, '')
@@ -51,7 +75,7 @@ export function slugify(text) {
 }
 
 // Parses GitHub issue body and title for feed submissions
-export function parseFeedIssueBody(body = '', title = '') {
+export function parseFeedIssueBody(body = '', title = ''): ParsedFeedIssue {
   const urlMatch = body.match(/###\s*(?:Feed\s*)?URL\s*\n+([^\n#]+)/i);
   const nameMatch = body.match(/###\s*.*?Name\s*\n+([^\n#]+)/i);
   const tagMatch = body.match(/###\s*(?:Tags|Category)\s*\n+([^\n#]+)/i);
@@ -108,7 +132,7 @@ export function parseFeedIssueBody(body = '', title = '') {
 }
 
 // Extracts feed title, site, and description from raw RSS/Atom XML
-export function extractFeedMetadata(xml, feedUrl) {
+export function extractFeedMetadata(xml: string, feedUrl: string): ExtractedFeedMetadata {
   const isAtom = xml.includes('<feed') || xml.includes('<entry');
   let name = '';
   let site = '';
@@ -156,7 +180,7 @@ export function extractFeedMetadata(xml, feedUrl) {
 }
 
 // Fetches and verifies feed XML
-export async function fetchAndVerifyFeed(url) {
+export async function fetchAndVerifyFeed(url: string): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -187,7 +211,7 @@ export async function fetchAndVerifyFeed(url) {
 }
 
 // CLI entrypoint
-async function main() {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const fromIssue = args.includes('--from-issue');
   const isTest = args.includes('--test') || args.includes('--dry-run');
@@ -195,12 +219,12 @@ async function main() {
   if (!fromIssue && (args.length === 0 || args.includes('--help') || args.includes('-h'))) {
     console.log(`
 [+] Usage:
-    node scripts/add-feed.mjs <url> [category] [name] [description]
-    node scripts/add-feed.mjs --from-issue
+    node scripts/add-feed.ts <url> [category] [name] [description]
+    node scripts/add-feed.ts --from-issue
 
 [+] Examples:
-    node scripts/add-feed.mjs "https://wornandwound.com/feed/" "watches"
-    node scripts/add-feed.mjs "https://danluu.com/atom.xml" "hardware"
+    node scripts/add-feed.ts "https://wornandwound.com/feed/" "watches"
+    node scripts/add-feed.ts "https://danluu.com/atom.xml" "hardware"
 
 [+] Options:
     --dry-run, --test    Verify feed and show preview without modifying src/data/feeds.json
@@ -215,7 +239,7 @@ async function main() {
   let inputTags = ['blogs'];
   let inputName = '';
   let inputDesc = '';
-  let inputCompanionLink = undefined;
+  let inputCompanionLink: CompanionLinkRule | undefined = undefined;
 
   if (fromIssue) {
     const parsed = parseFeedIssueBody(process.env.ISSUE_BODY || '', process.env.ISSUE_TITLE || '');
@@ -225,12 +249,12 @@ async function main() {
     inputDesc = parsed.description;
     inputCompanionLink = parsed.companionLink;
   } else {
-    inputUrl = filteredArgs[0];
+    inputUrl = filteredArgs[0] ?? '';
     inputTags = filteredArgs[1]
       ? filteredArgs[1].split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
       : ['blogs'];
-    inputName = filteredArgs[2] || '';
-    inputDesc = filteredArgs[3] || '';
+    inputName = filteredArgs[2] ?? '';
+    inputDesc = filteredArgs[3] ?? '';
   }
 
   if (!inputUrl) {
@@ -246,9 +270,9 @@ async function main() {
   }
 
   // Check if feeds file exists
-  let currentFeeds = [];
+  let currentFeeds: FeedSource[] = [];
   try {
-    currentFeeds = JSON.parse(fs.readFileSync(FEEDS_FILE, 'utf8'));
+    currentFeeds = JSON.parse(fs.readFileSync(FEEDS_FILE, 'utf8')) as FeedSource[];
   } catch {
     currentFeeds = [];
   }
@@ -266,8 +290,9 @@ async function main() {
   let xml = '';
   try {
     xml = await fetchAndVerifyFeed(inputUrl);
-  } catch (err) {
-    console.error(`[!] Failed to verify feed: ${err.message}`);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[!] Failed to verify feed: ${message}`);
     process.exit(1);
   }
 
@@ -280,13 +305,14 @@ async function main() {
   if (inputCompanionLink?.pattern) {
     try {
       new RegExp(inputCompanionLink.pattern, 'i');
-    } catch (err) {
-      console.error(`[!] Error: Invalid Secondary Link Match Pattern regex: ${err.message}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[!] Error: Invalid Secondary Link Match Pattern regex: ${message}`);
       process.exit(1);
     }
   }
 
-  const newFeedEntry = {
+  const newFeedEntry: FeedEntry = {
     name: finalName,
     url: inputUrl,
     site: finalSite,
