@@ -30,6 +30,15 @@ describe('CLI Link Helper', () => {
     expect(md).toContain('author: "Tester"');
     expect(md).toContain('via: "hn"');
     expect(md).toContain('This is a test note.');
+
+    const backslashMd = generateMarkdown({
+      title: 'Path C:\\tmp\\"quoted"',
+      url: 'https://example.com/path',
+      date: '2026-09-17',
+      tags: ['systems'],
+      notes: 'Note.',
+    });
+    expect(backslashMd).toContain('title: "Path C:\\\\tmp\\\\\\"quoted\\""');
   });
 
   it('parses GitHub Issue Form body correctly', () => {

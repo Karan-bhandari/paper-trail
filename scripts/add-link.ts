@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { decodeHtmlEntities } from '../src/lib/feed-parser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LINKS_DIR = path.resolve(__dirname, '../src/content/links');
@@ -39,18 +40,9 @@ export function slugify(text: string): string {
     .slice(0, 40);
 }
 
-// Helper to decode basic HTML entities
+// Helper to decode basic HTML entities (single-pass)
 const clean = (s?: string): string =>
-  s
-    ? s
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/\s+/g, ' ')
-        .trim()
-    : '';
+  s ? decodeHtmlEntities(s).replace(/\s+/g, ' ').trim() : '';
 
 // Scrapes title and description from a URL using native RegExp
 export async function scrapeUrl(url: string): Promise<ScrapedMetadata> {
@@ -101,7 +93,7 @@ export function generateMarkdown({
   author,
   via,
 }: MarkdownInput): string {
-  const safeTitle = title.replace(/"/g, '\\"');
+  const safeTitle = title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   const tagList = tags.map((t) => `"${t.trim()}"`).join(', ');
 
   return `---

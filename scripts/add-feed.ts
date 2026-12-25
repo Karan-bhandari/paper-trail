@@ -3,7 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanText } from '../src/lib/feed-parser.ts';
 import type { CompanionLinkRule, FeedSource } from '../src/lib/feed-parser.ts';
+
+export { cleanText };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FEEDS_FILE = path.resolve(__dirname, '../src/data/feeds.json');
@@ -29,39 +32,6 @@ export interface FeedEntry extends FeedSource {
   site: string;
   tags: string[];
   description?: string;
-}
-
-// Helper to decode basic XML entities & strip tags
-export function cleanText(raw?: string): string {
-  if (!raw) return '';
-  let text = raw
-    .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
-
-  text = text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#8217;|&#8216;/g, "'")
-    .replace(/&#8220;|&#8221;/g, '"')
-    .replace(/&#8211;|&#8212;/g, '-');
-
-  text = text.replace(/<[^>]+>/g, '');
-
-  text = text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  return text;
 }
 
 // Slugify string for branch and identifier

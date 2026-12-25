@@ -7,6 +7,13 @@ describe('Feed Parser', () => {
     expect(cleanText(raw)).toBe("Hello & World <> \"'");
   });
 
+  it('strips nested script/style tags and avoids double-unescaping entities', () => {
+    const nested = '<scrip<script>bad</script>t>alert(1)</script >Safe<style>body{}</style >';
+    expect(cleanText(nested)).toBe('Safe');
+    expect(cleanText('Before<script>unclosed()')).toBe('Before');
+    expect(cleanText('&amp;lt;script&amp;gt;')).toBe('&lt;script&gt;');
+  });
+
   it('strips escaped HTML tags inside feed content/description', () => {
     const raw = '&lt;p&gt;Yesterday was &lt;a href="https://x.ai/news/grok-4-7"&gt;Grok 4.7&lt;/a&gt; (&lt;a href="https://news.ycombinator.com/item?id=49788838#49790209"&gt;pelicans&lt;/a&gt;) and &lt;a href="https://mimo.xiaomi.com/mimo-v2-6"&gt;MiMo&lt;/a&gt;&lt;/p&gt;';
     expect(cleanText(raw)).toBe('Yesterday was Grok 4.7 (pelicans) and MiMo');
