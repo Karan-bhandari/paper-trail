@@ -6,6 +6,16 @@ export interface FeedItem {
   sourceCategory: string;
   sourceTags: string[];
   snippet: string;
+  companionLink?: {
+    label: string;
+    url: string;
+  };
+}
+
+export interface CompanionLinkRule {
+  label: string;
+  template: string;
+  pattern?: string;
 }
 
 export interface FeedSource {
@@ -15,6 +25,7 @@ export interface FeedSource {
   tags?: string[];
   category?: string;
   description?: string;
+  companionLink?: CompanionLinkRule;
 }
 
 // Helper to resolve tags and category string from FeedSource
@@ -65,6 +76,33 @@ export function cleanText(raw: string): string {
   return text;
 }
 
+// Derives a secondary/companion link from an item's URL using the source's companionLink rule
+function getCompanionLink(
+  link: string,
+  rule?: CompanionLinkRule
+): { label: string; url: string } | undefined {
+  if (!rule?.template) return undefined;
+
+  let url = rule.template;
+  if (rule.pattern) {
+    let regex: RegExp;
+    try {
+      regex = new RegExp(rule.pattern, 'i');
+    } catch {
+      return undefined;
+    }
+    const match = link.match(regex);
+    if (!match) return undefined;
+    url = url.replace(/\$(\d+)/g, (_, idx) => match[Number(idx)] ?? '');
+  }
+
+  url = url.replace(/\{url\}/g, encodeURIComponent(link));
+  if (!/^https?:\/\//i.test(url)) return undefined;
+
+  const label = (rule.label || 'COMPANION').trim().toUpperCase().replace(/\s+/g, '_');
+  return { label, url };
+}
+
 // Parses an XML string into FeedItem array (supports RSS 2.0 and Atom 1.0)
 export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedItem[] {
   const items: FeedItem[] = [];
@@ -98,6 +136,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
       const snippet = summaryMatch ? cleanText(summaryMatch[1]).slice(0, 200) : '';
 
       if (link) {
+        const companionLink = getCompanionLink(link, source.companionLink);
         items.push({
           title,
           link,
@@ -106,6 +145,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
           sourceCategory,
           sourceTags,
           snippet,
+          ...(companionLink ? { companionLink } : {}),
         });
       }
     }
@@ -128,6 +168,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
     const snippet = descMatch ? cleanText(descMatch[1]).slice(0, 200) : '';
 
     if (link) {
+      const companionLink = getCompanionLink(link, source.companionLink);
       items.push({
         title,
         link,
@@ -136,6 +177,7 @@ export function parseXmlFeed(xml: string, source: FeedSource, limit = 5): FeedIt
         sourceCategory,
         sourceTags,
         snippet,
+        ...(companionLink ? { companionLink } : {}),
       });
     }
   }

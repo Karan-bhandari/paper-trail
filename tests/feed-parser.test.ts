@@ -68,6 +68,70 @@ describe('Feed Parser', () => {
     expect(items[0].link).toBe('https://atom.example.com/entry-1');
     expect(items[0].sourceName).toBe('Atom Blog');
     expect(items[0].snippet).toBe('Atom summary snippet.');
+    expect(items[0].companionLink).toBeUndefined();
+  });
+
+  it('derives a companion link using a source pattern and template (e.g. explain xkcd)', () => {
+    const mockXkcdAtom = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>xkcd.com</title>
+        <entry>
+          <title>Monthly</title>
+          <link href="https://xkcd.com/3339/" rel="alternate" />
+          <updated>2026-12-18T00:00:00Z</updated>
+          <summary type="html">&lt;img src="https://imgs.xkcd.com/comics/monthly.png" title="Hover text" alt="Hover text" /&gt;</summary>
+        </entry>
+      </feed>
+    `;
+
+    const source = {
+      name: 'xkcd',
+      url: 'https://xkcd.com/atom.xml',
+      tags: ['comics'],
+      companionLink: {
+        label: 'EXPLAIN_XKCD',
+        pattern: '^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$',
+        template: 'https://www.explainxkcd.com/wiki/index.php/$1',
+      },
+    };
+    const items = parseXmlFeed(mockXkcdAtom, source, 5);
+
+    expect(items.length).toBe(1);
+    expect(items[0].companionLink).toEqual({
+      label: 'EXPLAIN_XKCD',
+      url: 'https://www.explainxkcd.com/wiki/index.php/3339',
+    });
+  });
+
+  it('derives a companion link using {url} template without a regex pattern', () => {
+    const mockRss = `
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Deep Dive</title>
+            <link>https://example.com/post/42</link>
+            <pubDate>Mon, 15 Sep 2026 12:00:00 GMT</pubDate>
+          </item>
+        </channel>
+      </rss>
+    `;
+
+    const source = {
+      name: 'Example',
+      url: 'https://example.com/rss.xml',
+      tags: ['tech'],
+      companionLink: {
+        label: 'archive link',
+        template: 'https://archive.ph/{url}',
+      },
+    };
+    const items = parseXmlFeed(mockRss, source, 5);
+
+    expect(items[0].companionLink).toEqual({
+      label: 'ARCHIVE_LINK',
+      url: 'https://archive.ph/https%3A%2F%2Fexample.com%2Fpost%2F42',
+    });
   });
 
   it('handles empty or malformed XML gracefully', () => {

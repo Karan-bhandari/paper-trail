@@ -168,6 +168,47 @@ Statistical Thinking
     expect(parsed.url).toBe('https://www.fharrell.com/index.xml');
     expect(parsed.tags).toEqual(['stats', 'modeling']);
     expect(parsed.name).toBe('Statistical Thinking');
+    expect(parsed.companionLink).toBeUndefined();
+  });
+
+  it('parses optional secondary link fields from Feed Issue Form body', () => {
+    const issueBody = `
+### Feed URL
+
+https://xkcd.com/atom.xml
+
+### Tags
+
+comics, culture, math
+
+### Publication / Site Name
+
+xkcd
+
+### Description
+
+_No response_
+
+### Secondary Link Label
+
+explain xkcd
+
+### Secondary Link Match Pattern
+
+^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$
+
+### Secondary Link URL Template
+
+https://www.explainxkcd.com/wiki/index.php/$1
+`;
+    const parsed = parseFeedIssueBody(issueBody);
+    expect(parsed.url).toBe('https://xkcd.com/atom.xml');
+    expect(parsed.description).toBe('');
+    expect(parsed.companionLink).toEqual({
+      label: 'EXPLAIN_XKCD',
+      pattern: '^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$',
+      template: 'https://www.explainxkcd.com/wiki/index.php/$1',
+    });
   });
 
   it('extracts metadata from RSS channel XML', () => {

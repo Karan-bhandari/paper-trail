@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { FeedSource } from '../src/lib/feed-parser.ts';
+import type { CompanionLinkRule, FeedSource } from '../src/lib/feed-parser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FEEDS_FILE = path.resolve(__dirname, '../src/data/feeds.json');
@@ -14,6 +14,7 @@ export interface ParsedFeedIssue {
   tags: string[];
   category: string;
   description: string;
+  companionLink?: CompanionLinkRule;
 }
 
 export interface ExtractedFeedMetadata {
@@ -27,7 +28,7 @@ export interface FeedEntry extends FeedSource {
   url: string;
   site: string;
   tags: string[];
-  description: string;
+  description?: string;
 }
 
 // Helper to decode basic XML entities & strip tags
@@ -79,11 +80,17 @@ export function parseFeedIssueBody(body = '', title = ''): ParsedFeedIssue {
   const nameMatch = body.match(/###\s*.*?Name\s*\n+([^\n#]+)/i);
   const tagMatch = body.match(/###\s*(?:Tags|Category)\s*\n+([^\n#]+)/i);
   const descMatch = body.match(/###\s*Description\s*\n+([\s\S]*?)(?:###|$)/i);
+  const compLabelMatch = body.match(/###\s*Secondary\s*Link\s*Label\s*\n+([^\n#]+)/i);
+  const compPatternMatch = body.match(/###\s*Secondary\s*Link\s*Match\s*Pattern[^\n]*\n+([^\n#]+)/i);
+  const compTemplateMatch = body.match(/###\s*Secondary\s*Link\s*URL\s*Template\s*\n+([^\n#]+)/i);
 
   let url = urlMatch ? urlMatch[1].trim() : '';
   let name = nameMatch ? nameMatch[1].trim() : '';
   let tagString = tagMatch ? tagMatch[1].trim() : 'blogs';
   let description = descMatch ? descMatch[1].trim() : '';
+  let compLabel = compLabelMatch ? compLabelMatch[1].trim() : '';
+  let compPattern = compPatternMatch ? compPatternMatch[1].trim() : '';
+  let compTemplate = compTemplateMatch ? compTemplateMatch[1].trim() : '';
 
   if (!url || url.toLowerCase() === '_no response_') {
     const rawMatch = (body + ' ' + title).match(/https?:\/\/[^\s)"]+/);
@@ -95,6 +102,9 @@ export function parseFeedIssueBody(body = '', title = ''): ParsedFeedIssue {
   if (name.toLowerCase() === '_no response_') name = '';
   if (tagString.toLowerCase() === '_no response_') tagString = 'blogs';
   if (description.toLowerCase() === '_no response_') description = '';
+  if (compLabel.toLowerCase() === '_no response_') compLabel = '';
+  if (compPattern.toLowerCase() === '_no response_') compPattern = '';
+  if (compTemplate.toLowerCase() === '_no response_') compTemplate = '';
 
   const tags = tagString
     .split(',')
@@ -103,12 +113,21 @@ export function parseFeedIssueBody(body = '', title = ''): ParsedFeedIssue {
 
   const finalTags = tags.length > 0 ? tags : ['blogs'];
 
+  const companionLink = compTemplate
+    ? {
+        label: (compLabel || 'COMPANION').toUpperCase().replace(/\s+/g, '_'),
+        ...(compPattern ? { pattern: compPattern } : {}),
+        template: compTemplate,
+      }
+    : undefined;
+
   return {
     url,
     name,
     tags: finalTags,
     category: finalTags.join(', '),
     description,
+    ...(companionLink ? { companionLink } : {}),
   };
 }
 
@@ -220,6 +239,7 @@ async function main(): Promise<void> {
   let inputTags = ['blogs'];
   let inputName = '';
   let inputDesc = '';
+  let inputCompanionLink: CompanionLinkRule | undefined = undefined;
 
   if (fromIssue) {
     const parsed = parseFeedIssueBody(process.env.ISSUE_BODY || '', process.env.ISSUE_TITLE || '');
@@ -227,6 +247,7 @@ async function main(): Promise<void> {
     inputTags = parsed.tags;
     inputName = parsed.name;
     inputDesc = parsed.description;
+    inputCompanionLink = parsed.companionLink;
   } else {
     inputUrl = filteredArgs[0] ?? '';
     inputTags = filteredArgs[1]
@@ -281,12 +302,23 @@ async function main(): Promise<void> {
   const finalDesc = inputDesc || extracted.description || `Followed feed from ${finalName}.`;
   const slug = slugify(finalName) || 'feed';
 
+  if (inputCompanionLink?.pattern) {
+    try {
+      new RegExp(inputCompanionLink.pattern, 'i');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[!] Error: Invalid Secondary Link Match Pattern regex: ${message}`);
+      process.exit(1);
+    }
+  }
+
   const newFeedEntry: FeedEntry = {
     name: finalName,
     url: inputUrl,
     site: finalSite,
     tags: inputTags,
-    description: finalDesc,
+    ...(finalDesc ? { description: finalDesc } : {}),
+    ...(inputCompanionLink ? { companionLink: inputCompanionLink } : {}),
   };
 
   if (isTest) {
@@ -305,6 +337,9 @@ async function main(): Promise<void> {
   console.log(`    Tags: [${inputTags.join(', ')}]`);
 
   if (fromIssue) {
+    const companionPreview = inputCompanionLink
+      ? `\n- **Secondary Link**: \`[${inputCompanionLink.label} →]\` → \`${inputCompanionLink.template}\`${inputCompanionLink.pattern ? ` (pattern: \`${inputCompanionLink.pattern}\`)` : ''}`
+      : '';
     const prBody = `Closes #${process.env.ISSUE_NUMBER || ''}
 
 ### Feed Source Preview
@@ -312,7 +347,7 @@ async function main(): Promise<void> {
 - **Feed URL**: ${inputUrl}
 - **Website**: ${finalSite}
 - **Tags**: \`${inputTags.join(', ')}\`
-- **Description**: ${finalDesc}
+- **Description**: ${finalDesc}${companionPreview}
 
 *Generated from issue #${process.env.ISSUE_NUMBER || ''}. Merge to add to /radar.*
 `;
