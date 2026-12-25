@@ -7,8 +7,30 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LINKS_DIR = path.resolve(__dirname, '../src/content/links');
 
+export interface ScrapedMetadata {
+  title: string;
+  description: string;
+}
+
+export interface MarkdownInput {
+  title: string;
+  url: string;
+  date: string;
+  tags: string[];
+  notes: string;
+  author?: string;
+  via?: string;
+}
+
+export interface ParsedLinkIssue {
+  title: string;
+  url: string;
+  tags: string[];
+  notes: string;
+}
+
 // Clean and slugify text
-export function slugify(text) {
+export function slugify(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\w\s-]/g, '')
@@ -18,7 +40,7 @@ export function slugify(text) {
 }
 
 // Helper to decode basic HTML entities
-const clean = (s) =>
+const clean = (s?: string): string =>
   s
     ? s
         .replace(/&amp;/g, '&')
@@ -31,7 +53,7 @@ const clean = (s) =>
     : '';
 
 // Scrapes title and description from a URL using native RegExp
-export async function scrapeUrl(url) {
+export async function scrapeUrl(url: string): Promise<ScrapedMetadata> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
@@ -70,7 +92,15 @@ export async function scrapeUrl(url) {
 }
 
 // Generate the markdown content
-export function generateMarkdown({ title, url, date, tags, notes, author, via }) {
+export function generateMarkdown({
+  title,
+  url,
+  date,
+  tags,
+  notes,
+  author,
+  via,
+}: MarkdownInput): string {
   const safeTitle = title.replace(/"/g, '\\"');
   const tagList = tags.map((t) => `"${t.trim()}"`).join(', ');
 
@@ -86,7 +116,7 @@ ${notes}
 }
 
 // Parses GitHub issue body and title
-export function parseIssueBody(body = '', title = '') {
+export function parseIssueBody(body = '', title = ''): ParsedLinkIssue {
   const urlMatch = body.match(/###\s*URL\s*\n+([^\n#]+)/i);
   const titleMatch = body.match(/###\s*Title\s*\n+([^\n#]+)/i);
   const tagsMatch = body.match(/###\s*Tags\s*\n+([^\n#]+)/i);
@@ -124,7 +154,7 @@ export function parseIssueBody(body = '', title = '') {
 }
 
 // CLI entrypoint
-async function main() {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const fromIssue = args.includes('--from-issue');
 
@@ -160,8 +190,8 @@ async function main() {
     inputNotes = parsed.notes;
     inputTags = parsed.tags;
   } else {
-    inputUrl = filteredArgs[0];
-    inputNotes = filteredArgs[1] || '';
+    inputUrl = filteredArgs[0] ?? '';
+    inputNotes = filteredArgs[1] ?? '';
     inputTags = filteredArgs[2]
       ? filteredArgs[2].split(',').map((t) => t.trim()).filter(Boolean)
       : ['reads'];
@@ -240,4 +270,3 @@ async function main() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main();
 }
-

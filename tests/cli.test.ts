@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { slugify, generateMarkdown, parseIssueBody } from '../scripts/add-link.mjs';
-import { parseFeedIssueBody, extractFeedMetadata } from '../scripts/add-feed.mjs';
+import { slugify, generateMarkdown, parseIssueBody } from '../scripts/add-link.ts';
+import { parseFeedIssueBody, extractFeedMetadata } from '../scripts/add-feed.ts';
 
 describe('CLI Link Helper', () => {
   it('slugifies titles properly', () => {

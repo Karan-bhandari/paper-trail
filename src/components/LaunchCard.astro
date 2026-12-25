@@ -1,57 +1,6 @@
 ---
-export interface CrewMember {
-  name: string;
-  role?: string;
-  agency?: string;
-}
-
-export interface LaunchItem {
-  id: string;
-  name: string;
-  isPast?: boolean;
-  probability?: number | null;
-  weatherConcerns?: string | null;
-  crew?: CrewMember[];
-  status: {
-    id?: number;
-    name: string;
-    abbrev: string;
-    description: string;
-  };
-  net: string;
-  windowStart: string;
-  windowEnd: string;
-  rocket: {
-    name: string;
-    family: string;
-  };
-  agency: {
-    name: string;
-    type: string;
-  };
-  pad: {
-    name: string;
-    location: string;
-    country: string;
-    latitude: number | null;
-    longitude: number | null;
-    timezone: string;
-  };
-  mission: {
-    name: string;
-    type: string;
-    description: string;
-    orbit: string;
-  };
-  payloadTag: {
-    tag: string;
-    label: string;
-    icon: string;
-  };
-  image: string | null;
-  webcastUrl: string | null;
-  fetchedAt: string;
-}
+import type { CrewMember, LaunchItem } from '../lib/launches';
+export type { CrewMember, LaunchItem };
 
 interface Props {
   launch: LaunchItem;

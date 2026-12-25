@@ -6,7 +6,7 @@ const links = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/links' }),
   schema: z.object({
     title: z.string().min(1),
-    url: z.string().url(),
+    url: z.url(),
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     author: z.string().optional(),
