@@ -10,6 +10,7 @@ describe('Feed Parser', () => {
   it('strips nested script/style tags and avoids double-unescaping entities', () => {
     const nested = '<scrip<script>bad</script>t>alert(1)</script >Safe<style>body{}</style >';
     expect(cleanText(nested)).toBe('Safe');
+    expect(cleanText('Before<script>unclosed()')).toBe('Before');
     expect(cleanText('&amp;lt;script&amp;gt;')).toBe('&lt;script&gt;');
   });
 

@@ -65,6 +65,89 @@ export function decodeHtmlEntities(input: string): string {
   return input.replace(ENTITY_RE, (entity) => HTML_ENTITIES[entity] ?? entity);
 }
 
+function stripBlockedTagPass(input: string): string {
+  let out = '';
+  let i = 0;
+  let skipTag: 'script' | 'style' | null = null;
+
+  while (i < input.length) {
+    if (input[i] === '<') {
+      const next = input[i + 1];
+      if (next && /[a-zA-Z/]/.test(next)) {
+        const closeIdx = input.indexOf('>', i + 1);
+        if (closeIdx === -1) {
+          if (skipTag) break;
+          const partial = input.slice(i + 1).trim().split(/[\s/]/, 1)[0].toLowerCase();
+          if (partial === 'script' || partial === 'style') break;
+          out += input.slice(i);
+          break;
+        }
+        const nestedOpen = input.indexOf('<', i + 1);
+        if (nestedOpen !== -1 && nestedOpen < closeIdx) {
+          if (!skipTag) {
+            out += input.slice(i, nestedOpen);
+          }
+          i = nestedOpen;
+          continue;
+        }
+
+        const tagContent = input.slice(i + 1, closeIdx).trim();
+        const isClosing = tagContent.startsWith('/');
+        const tagName = (isClosing ? tagContent.slice(1) : tagContent)
+          .split(/[\s/]/, 1)[0]
+          .toLowerCase();
+
+        if (!skipTag && !isClosing && (tagName === 'script' || tagName === 'style')) {
+          skipTag = tagName;
+          i = closeIdx + 1;
+          continue;
+        }
+        if (skipTag && isClosing && tagName === skipTag) {
+          skipTag = null;
+          i = closeIdx + 1;
+          continue;
+        }
+      }
+    }
+
+    if (!skipTag) {
+      out += input[i];
+    }
+    i++;
+  }
+
+  return out;
+}
+
+function stripRemainingTagPass(input: string): string {
+  let out = '';
+  let i = 0;
+
+  while (i < input.length) {
+    if (input[i] === '<') {
+      const next = input[i + 1];
+      if (next && /[a-zA-Z/!?]/.test(next)) {
+        const closeIdx = input.indexOf('>', i + 1);
+        if (closeIdx === -1) {
+          break;
+        }
+        const nestedOpen = input.indexOf('<', i + 1);
+        if (nestedOpen !== -1 && nestedOpen < closeIdx) {
+          out += input.slice(i, nestedOpen);
+          i = nestedOpen;
+          continue;
+        }
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+    out += input[i];
+    i++;
+  }
+
+  return out;
+}
+
 // Helper to strip HTML tags and decode common XML/HTML entities
 export function cleanText(raw?: string): string {
   if (!raw) return '';
@@ -77,15 +160,13 @@ export function cleanText(raw?: string): string {
   let previous: string;
   do {
     previous = text;
-    text = text
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, '');
+    text = stripBlockedTagPass(text);
   } while (text !== previous);
 
   // 3. Iteratively strip remaining HTML tags until stable
   do {
     previous = text;
-    text = text.replace(/<[^>]+>/g, '');
+    text = stripRemainingTagPass(text);
   } while (text !== previous);
 
   return text.replace(/\s+/g, ' ').trim();
