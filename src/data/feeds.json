@@ -96,5 +96,16 @@
       "pattern": "^https?://(?:www\\.)?xkcd\\.com/(\\d+)/?$",
       "template": "https://www.explainxkcd.com/wiki/index.php/$1"
     }
+  },
+  {
+    "name": "Floor796",
+    "url": "https://floor796.com/rss",
+    "site": "https://floor796.com/",
+    "tags": [
+      "interactive",
+      "design",
+      "culture"
+    ],
+    "description": "An ongoing, interactive pixel-art animation of the 796th floor of a futuristic space station filled with pop-culture references."
   }
 ]
